@@ -1,0 +1,31 @@
+name: alert
+# בדיקת אירועים דחופים כל 10 דקות (בפועל GitHub לפעמים מריץ בתדירות נמוכה יותר).
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch:
+    inputs:
+      flags: {description: "e.g. --dry --window 720", default: "--dry"}
+
+concurrency: {group: alert, cancel-in-progress: false}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      TZ: Asia/Jerusalem
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_IDS: ${{ secrets.TG_CHAT_IDS }}
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with: {path: alerts_state.json, key: "alert-state-${{ github.run_id }}", restore-keys: "alert-state-"}
+      - run: python alert.py ${{ inputs.flags }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('alerts_state.json') != ''
+        with: {path: alerts_state.json, key: "alert-state-${{ github.run_id }}"}

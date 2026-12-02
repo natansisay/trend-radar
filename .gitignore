@@ -1,0 +1,11 @@
+# רשימה לבנה: רק מה שמפורט כאן עולה ל-GitHub. כל השאר (סודות, לוגים, גיבויים) נשאר במחשב.
+*
+!.gitignore
+!README.md
+!requirements.txt
+!brief.py
+!alert.py
+!.keepalive
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml

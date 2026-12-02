@@ -1,0 +1,17 @@
+name: keepalive
+# GitHub משבית טיימרים בריפו ציבורי אחרי 60 יום בלי שינוי. פעם בחודש נרשם תאריך כדי שזה לא יקרה.
+on:
+  schedule:
+    - cron: "29 3 1 * *"
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +%Y-%m-%d > .keepalive
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git commit -am "keepalive" && git push || true

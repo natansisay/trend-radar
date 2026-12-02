@@ -1,0 +1,43 @@
+name: brief
+# בריף בוקר 08:00 וסיכום ערב 20:00 שעון ישראל.
+# הטיימר של GitHub לפעמים מאחר או מדלג, לכן יש כמה ניסיונות סביב כל מועד.
+# הסקריפט עצמו מדלג אם כבר נשלח היום או אם זה מוקדם/מאוחר מדי, כך שאין כפילויות.
+on:
+  schedule:
+    - cron: "17,47 4-8 * * *"     # בוקר (UTC; מכסה שעון חורף וקיץ)
+    - cron: "17,47 16-20 * * *"   # ערב
+  workflow_dispatch:
+    inputs:
+      mode: {description: "morning / evening", default: "morning"}
+      flags: {description: "--force --me --dry", default: "--force --me"}
+
+concurrency: {group: brief, cancel-in-progress: false}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Jerusalem
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_IDS: ${{ secrets.TG_CHAT_IDS }}
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with: {path: sent_state.json, key: "brief-state-${{ github.run_id }}", restore-keys: "brief-state-"}
+      - name: run
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python brief.py ${{ inputs.mode }} ${{ inputs.flags }}
+          elif [ "$(date +%H)" -lt 14 ]; then
+            python brief.py morning
+          else
+            python brief.py evening
+          fi
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('sent_state.json') != ''
+        with: {path: sent_state.json, key: "brief-state-${{ github.run_id }}"}
